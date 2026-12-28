@@ -1,4 +1,5 @@
 import WorkspaceNav from '@/components/features/WorkspaceNav';
+import { Suspense } from 'react';
 
 export default function WorkspaceLayout({
   children,
@@ -7,7 +8,9 @@ export default function WorkspaceLayout({
 }) {
   return (
     <div className="flex h-screen overflow-hidden" style={{ backgroundColor: 'var(--color-bg)' }}>
-      <WorkspaceNav />
+      <Suspense fallback={null}>
+        <WorkspaceNav />
+      </Suspense>
       <main className="flex-1 overflow-y-auto">
         {children}
       </main>

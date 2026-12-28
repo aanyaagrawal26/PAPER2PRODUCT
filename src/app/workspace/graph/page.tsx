@@ -1,6 +1,7 @@
 'use client';
 
 import dynamic from 'next/dynamic';
+import { PageTransition } from '@/components/features/PageTransition';
 
 // D3 uses browser APIs; skip SSR to avoid hydration issues
 const KnowledgeGraph = dynamic(
@@ -29,6 +30,7 @@ function GraphSkeleton() {
 
 export default function GraphPage() {
   return (
+    <PageTransition className="flex flex-col h-screen">
     <div
       className="flex flex-col h-screen"
       style={{ backgroundColor: 'var(--color-bg)' }}
@@ -55,9 +57,10 @@ export default function GraphPage() {
       </div>
 
       {/* Full-height graph */}
-      <div className="flex-1 overflow-hidden">
+      <div className="flex-1 overflow-hidden" style={{ minHeight: '500px' }}>
         <KnowledgeGraph className="h-full" />
       </div>
     </div>
+    </PageTransition>
   );
 }

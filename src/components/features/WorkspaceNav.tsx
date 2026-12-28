@@ -254,15 +254,16 @@ export default function WorkspaceNav() {
             <Link
               key={item.href}
               href={item.href}
+              title={item.label}
+              aria-label={item.label}
               className={[
-                'flex-1 flex flex-col items-center justify-center gap-1 py-2 text-[10px] font-sans transition-colors duration-150',
+                'flex-1 flex flex-col items-center justify-center py-3 transition-colors duration-150',
                 active
-                  ? 'text-[var(--color-green)] font-medium'
+                  ? 'text-[var(--color-green)]'
                   : 'text-[var(--color-graphite)]',
               ].join(' ')}
             >
               <span className="w-5 h-5 flex items-center justify-center">{item.icon}</span>
-              <span>{item.label}</span>
             </Link>
           );
         })}
