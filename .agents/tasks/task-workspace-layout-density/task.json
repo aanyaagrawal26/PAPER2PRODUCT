@@ -1,0 +1,7 @@
+{
+  "task_id": "task-workspace-layout-density",
+  "task_description": "Rewrite all 11 workspace pages of the Paper2Product Next.js app for dramatically improved layout density and information hierarchy, without touching the design system (colours, fonts, tokens). Also rework KnowledgeGraph.tsx for responsive canvas, larger nodes, enhanced inspector, and fit-to-screen.",
+  "status": "pending",
+  "feature_order": ["FEAT-001", "FEAT-002", "FEAT-003"],
+  "blocked_reason": null
+}

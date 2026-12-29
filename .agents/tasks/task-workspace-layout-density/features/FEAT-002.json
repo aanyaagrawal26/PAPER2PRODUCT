@@ -1,0 +1,34 @@
+{
+  "id": "FEAT-002",
+  "type": "feat",
+  "description": "Rewrite src/app/workspace/page.tsx as a full-width dashboard with a compact stats strip, two-column main layout (recent papers table + pipeline on left; activity timeline + quick actions on right), and a lower three-column section (algorithms, datasets, latest experiment). Also create the shared StatusBadge component used here and in papers/page.tsx. This FEAT is independent of FEAT-001 and FEAT-003.",
+  "status": "pending",
+  "steps": [
+    "1. Create src/components/ui/StatusBadge.tsx: extract the StatusBadge function that is duplicated in workspace/page.tsx and papers/page.tsx. It accepts `status: ResearchPaper['status']` and renders a styled span. Import ResearchPaper from '@/types'. Export as named export `StatusBadge`.",
+    "2. Rewrite src/app/workspace/page.tsx. Keep the full existing useDropzone/parsePDF/extractX import block and handleFiles/triggerUpload logic verbatim — only the JSX return changes. Add `PageTransition` wrapper (import from '@/components/features/PageTransition'). Add `implementationPlans` to the Zustand selector: `const implementationPlans = useStore(s => s.implementationPlans)`.",
+    "3. Header row (flex items-center justify-between px-6 py-4 border-b shrink-0): Left side has h1 'Research Workspace' in font-serif font-black text-2xl + p subtitle in font-sans text-sm graphite. Right side has an Upload Paper button (onClick=triggerUpload, styled as Button variant='secondary' size='sm') + a flex gap-1.5 items-center span with a 6px green dot (w-1.5 h-1.5 rounded-full bg-green inline-block) + 'Active' text in font-sans text-xs text-green.",
+    "4. Statistics strip (flex border-b divide-x, each child flex-1 px-5 py-3): Five stat cells: Papers (papers.length), Algorithms (papers.flatMap(p=>p.algorithms).length), Datasets (papers.flatMap(p=>p.datasets).length), Experiments (experiments.length), Reproductions (experiments.filter(e=>e.status==='completed').length). Number in font-mono text-2xl font-medium text-green; label in font-sans text-xs text-graphite mt-0.5.",
+    "5. Main content area: `<div className='grid grid-cols-3 gap-6 p-6'>`. LEFT column (col-span-2): section heading row (flex justify-between): 'Recent Papers' in font-serif font-semibold text-sm + 'View all →' Link to /workspace/papers in font-sans text-xs text-green.",
+    "6. Left column — paper rows: If papers.length === 0, render EmptyState (keep existing component, adapted to call triggerUpload). If papers exist, render last 5 (sorted by uploadedAt desc) as compact rows. Each row: `<motion.div className='flex items-center gap-3 py-2 border-b'>` with: (a) paper SVG icon 12x14 in warm-grey; (b) flex-1 min-w-0 div with Link title font-serif text-sm truncate + authors font-mono text-[10px] block; (c) year font-mono text-xs shrink-0; (d) DomainBadge; (e) StatusBadge from new shared component; (f) 'Open →' Link font-sans text-xs text-green shrink-0.",
+    "7. Left column — Research Pipeline: heading 'Research Pipeline' font-serif font-semibold text-sm mt-6 mb-3. Pipeline row: `<div className='flex items-center'>` with 6 stage groups. Each stage group is `<div className='flex flex-col items-center gap-1'>` containing: a circle div (w-5 h-5 rounded-full border) filled green (bg-green) if condition met else border-warm-grey bg-bg. Below circle: font-sans text-[10px] text-graphite label. Between stage groups: `<div className='flex-1 h-px bg-sand mx-1'>` connector. Stage conditions: (1) papers.length>0, (2) papers.some(p=>p.status==='ready'), (3) papers.flatMap(p=>p.algorithms).length>0, (4) implementationPlans.length>0, (5) experiments.length>0, (6) experiments.filter(e=>e.status==='completed').length>0. Labels: 'Uploaded','Extracted','Identified','Implemented','Experiment','Reproduced'.",
+    "8. Right column (col-span-1): 'Activity' heading font-serif font-semibold text-sm mb-3. Build activityItems: up to 5 papers sorted by uploadedAt desc mapped to {label:'Paper uploaded · '+paper.title.slice(0,28), time:paper.uploadedAt}; up to 3 implementationPlans sorted by createdAt desc mapped to {label:'Plan created · '+plan.title.slice(0,28), time:plan.createdAt}. Merge and sort by time desc, take first 8. Render each as `<div className='flex flex-col gap-0.5 py-2 border-b'>`: label in font-sans text-xs ink, date in font-mono text-[10px] warm-grey (toLocaleDateString en-GB day+month+year).",
+    "9. Right column — Quick Actions: 'Quick Actions' heading font-serif font-semibold text-sm mt-5 mb-2. Five rows, each `flex items-center justify-between py-2 border-b` with font-sans text-sm ink label on left + '→' span in warm-grey on right. Items: 'Upload Paper' (button onClick=triggerUpload), 'Knowledge Graph' (Link /workspace/graph), 'New Implementation' (Link /workspace/implementation), 'Start Experiment' (Link /workspace/experiments), 'Export Report' (Link /workspace/reports). Wrap button/Link to cover the full row (use block or flex-1 styling).",
+    "10. Lower section: `<div className='grid grid-cols-3 gap-6 px-6 pb-6'>`. Col 1 'Algorithms': h3 heading + list of last 4 algorithms from papers.flatMap(p=>p.algorithms.map(a=>({...a,paperTitle:p.title}))).slice(-4). Each row: flex items-start gap-2 py-2 border-b: name font-serif text-sm font-medium + complexity badge (font-mono text-[10px] bg-green-light text-green px-1.5 py-0.5 rounded) + paperTitle font-mono text-xs text-graphite. Col 2 'Datasets': same pattern for last 4 datasets: name + size badge + source paper. Col 3 'Latest Experiment': const latestExp = experiments[experiments.length-1]. If exists: name font-serif font-medium text-sm + status Badge + grid grid-cols-2 gap-2 mt-2 showing first 2 reportedMetrics (each: metric.name font-sans text-[10px] text-graphite + metric.value+unit font-mono text-sm text-ink). If none: p font-sans text-sm text-graphite 'No experiments yet. Run one from an implementation plan.'."
+  ],
+  "acceptance_criteria": [
+    "npm run build exits 0",
+    "src/components/ui/StatusBadge.tsx exists and exports StatusBadge accepting ResearchPaper['status']",
+    "/workspace page shows header with Upload button and Active indicator",
+    "Statistics strip shows all 5 metrics in a single horizontal row with dividers",
+    "Left column shows the last 5 papers as compact table rows (not large cards)",
+    "Research Pipeline shows 6 stages with green fill for completed stages",
+    "Right column shows activity timeline and quick actions",
+    "Lower section shows algorithms, datasets, and latest experiment in a 3-column grid",
+    "No large empty areas below the main content"
+  ],
+  "verification": [
+    "cd /Users/hp/Desktop/Paper2Product/paper2product && npm run build"
+  ],
+  "blocked_reason": null,
+  "findings": ""
+}
