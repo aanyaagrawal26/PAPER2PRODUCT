@@ -560,7 +560,19 @@ export function KnowledgeGraph({ className = '' }: KnowledgeGraphProps) {
 
     if (graphData.nodes.length === 0) return;
 
-    const nodes = graphData.nodes.map((n) => ({ ...n }));
+    // Pre-seed nodes at evenly spaced positions around the canvas so the
+    // simulation starts distributed — avoids the tight central cluster that
+    // forms when all nodes begin at (0,0) with weak repulsion.
+    const totalNodes = graphData.nodes.length;
+    const nodes: GraphNode[] = graphData.nodes.map((n, i) => {
+      const angle = (2 * Math.PI * i) / totalNodes;
+      const r = Math.min(width, height) * 0.38;
+      return {
+        ...n,
+        x: width / 2 + r * Math.cos(angle),
+        y: height / 2 + r * Math.sin(angle),
+      };
+    });
     const edges = graphData.edges.map((e) => ({ ...e }));
 
     const svgSel = d3.select(svgEl).attr('width', width).attr('height', height);
@@ -642,15 +654,33 @@ export function KnowledgeGraph({ className = '' }: KnowledgeGraphProps) {
       .attr('opacity', 1);
 
     // ── Simulation ─────────────────────────────────────────────────────────
+    // Repulsion scales with the canvas area so nodes always spread across
+    // the available space regardless of viewport width.
+    const repulsionStrength = -Math.max(width, height) * 1.4;
+    // Link distance also scales: longer links for a larger canvas.
+    const linkDist = Math.min(width, height) * 0.22;
+
     const sim = d3
       .forceSimulation<GraphNode, GraphEdge>(nodes)
       .force(
         'link',
-        d3.forceLink<GraphNode, GraphEdge>(edges).id((d) => d.id).distance(130)
+        d3.forceLink<GraphNode, GraphEdge>(edges).id((d) => d.id).distance(linkDist)
       )
-      .force('charge', d3.forceManyBody().strength(-420))
-      .force('center', d3.forceCenter(width / 2, height / 2))
-      .force('collision', d3.forceCollide(48))
+      .force('charge', d3.forceManyBody().strength(repulsionStrength))
+      // Weak center pull — just enough to prevent nodes drifting off-screen,
+      // but not so strong that it counteracts the repulsion.
+      .force('center', d3.forceCenter(width / 2, height / 2).strength(0.04))
+      .force('collision', d3.forceCollide(52))
+      .force('bounds', () => {
+        // Soft boundary: nudge nodes back inside with a 60px inset.
+        const pad = 60;
+        nodes.forEach((n) => {
+          if ((n.x ?? 0) < pad) n.x = pad;
+          if ((n.x ?? 0) > width - pad) n.x = width - pad;
+          if ((n.y ?? 0) < pad) n.y = pad;
+          if ((n.y ?? 0) > height - pad) n.y = height - pad;
+        });
+      })
       .on('tick', () => {
         link
           .attr('x1', (d) => (d.source as GraphNode).x ?? 0)
@@ -746,11 +776,21 @@ export function KnowledgeGraph({ className = '' }: KnowledgeGraphProps) {
       zoomOut: () => svgSel.transition().duration(200).call(zoom.scaleBy, 1 / 1.3),
     };
 
-    // Auto-fit once the initial layout has settled
-    const fitTimer = window.setTimeout(fit, 900);
+    // Fire fit after the simulation cools naturally (alpha < alphaMin),
+    // which guarantees the layout is fully settled before we fit.
+    // A safety-net timer catches edge cases where 'end' may not fire.
+    let fitFired = false;
+    const fireFit = () => {
+      if (fitFired) return;
+      fitFired = true;
+      fit();
+    };
+    sim.on('end', fireFit);
+    const fitTimer = window.setTimeout(fireFit, 2200); // safety-net
 
     return () => {
       window.clearTimeout(fitTimer);
+      sim.on('end', null);
       sim.stop();
     };
   }, [graphData, size, layoutNonce]);
